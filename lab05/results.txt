@@ -1,0 +1,75 @@
+BEGIN
+SET
+ALTER TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+UPDATE 6000
+CREATE INDEX
+COMMIT
+SET
+CREATE TABLE
+INSERT 0 1
+CREATE TABLE
+Q5.1 Успешная транзакция: заказ и позиции сохраняются
+BEGIN
+INSERT 0 1
+COMMIT
+ status | items | deducted_from_stock 
+--------+-------+---------------------
+ placed |     2 |                   2
+(1 row)
+
+Q5.2 Нехватка второго товара: первый товар и запись заказа откатываются
+BEGIN
+UPDATE 1
+lab05/demo.sql:43: NOTICE:  Ожидаемая ошибка: Недостаточный остаток для товара 2
+DO
+ROLLBACK
+ new_orders | new_items | deducted_from_stock | audit_after_rollback 
+------------+-----------+---------------------+----------------------
+          1 |         2 |                   2 |                    0
+(1 row)
+
+Q5.3 Серверная функция выручки за полуоткрытый период
+ seller_revenue_february 
+-------------------------
+              3277200.00
+(1 row)
+
+Q5.4 Аудит изменения цены и пересчёт рейтинга
+BEGIN
+UPDATE 1
+ product_id | old_price | new_price 
+------------+-----------+-----------
+          1 |    870.00 |    880.00
+(1 row)
+
+INSERT 0 2
+ product_id | avg_rating 
+------------+------------
+      30000 |       4.00
+(1 row)
+
+UPDATE 1
+ product_id | avg_rating 
+------------+------------
+      30000 |       2.00
+(1 row)
+
+DELETE 2
+ product_id | avg_rating 
+------------+------------
+      30000 |           
+(1 row)
+
+ROLLBACK
+BEGIN
+UPDATE 2
+DELETE 1
+COMMIT
+DROP TABLE

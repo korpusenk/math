@@ -1,0 +1,51 @@
+BEGIN
+lab01/schema.sql:2: NOTICE:  drop cascades to 22 other objects
+DETAIL:  drop cascades to table marketplace.users
+drop cascades to table marketplace.sellers
+drop cascades to table marketplace.categories
+drop cascades to table marketplace.products
+drop cascades to table marketplace.stock
+drop cascades to table marketplace.carts
+drop cascades to table marketplace.cart_items
+drop cascades to table marketplace.addresses
+drop cascades to table marketplace.orders
+drop cascades to table marketplace.order_items
+drop cascades to table marketplace.payments
+drop cascades to table marketplace.deliveries
+drop cascades to table marketplace.reviews
+drop cascades to function marketplace.check_order_has_items()
+drop cascades to view marketplace.catalog
+drop cascades to view marketplace.seller_revenue
+drop cascades to view marketplace.daily_revenue
+drop cascades to table marketplace.price_audit
+drop cascades to function marketplace.checkout(bigint,bigint,jsonb)
+drop cascades to function marketplace.revenue_for_seller(bigint,date,date)
+drop cascades to function marketplace.log_price_change()
+drop cascades to function marketplace.refresh_product_rating()
+DROP SCHEMA
+CREATE SCHEMA
+SET
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+COMMIT
+SET
+BEGIN
+lab01/check.sql:34: NOTICE:  UNIQUE отклонил повторный email
+lab01/check.sql:34: NOTICE:  FK отклонил несуществующего владельца
+lab01/check.sql:34: NOTICE:  Отложенная проверка отклонила заказ без позиций
+DO
+ROLLBACK

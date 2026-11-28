@@ -1,0 +1,156 @@
+SET
+ALTER TABLE
+DROP INDEX
+SET
+lab06/benchmark.sql:2: NOTICE:  index "ix_products_category_price" does not exist, skipping
+lab06/benchmark.sql:2: NOTICE:  index "ix_orders_paid_ordered_at" does not exist, skipping
+lab06/benchmark.sql:2: NOTICE:  index "ix_products_attributes" does not exist, skipping
+UPDATE 30000
+ANALYZE
+ANALYZE
+ANALYZE
+Q6.1 И JSONB, и текст из одного поля
+ product_id | memory_json | memory_text 
+------------+-------------+-------------
+          1 | 128         | 128
+          2 | 192         | 192
+          3 | 256         | 256
+          4 | 64          | 64
+          5 | 128         | 128
+(5 rows)
+
+Q6.2 Включение JSONB-фрагмента
+ product_id |     name      
+------------+---------------
+        997 | Смартфон 997
+       1994 | Ноутбук 1994
+       2991 | Посуда 2991
+       3988 | Лампа 3988
+       4985 | Тренажёр 4985
+(5 rows)
+
+=== Планы до индексов ===
+P1 Выборка по категории и цене
+                                               QUERY PLAN                                               
+--------------------------------------------------------------------------------------------------------
+ Seq Scan on products  (cost=0.00..1720.00 rows=15 width=32) (actual time=1.266..5.763 rows=15 loops=1)
+   Filter: ((price >= '500'::numeric) AND (price <= '520'::numeric) AND (category_id = 4))
+   Rows Removed by Filter: 29985
+   Buffers: shared hit=1195
+ Planning:
+   Buffers: shared hit=5
+ Planning Time: 0.059 ms
+ Execution Time: 5.785 ms
+(8 rows)
+
+P2 Выручка за один день
+                                                                                             QUERY PLAN                                                                                             
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=1323.89..1323.90 rows=1 width=32) (actual time=6.741..6.742 rows=1 loops=1)
+   Buffers: shared hit=464
+   ->  Hash Join  (cost=521.21..1321.23 rows=354 width=9) (actual time=1.334..6.647 rows=308 loops=1)
+         Hash Cond: (i.order_id = o.order_id)
+         Buffers: shared hit=464
+         ->  Seq Scan on order_items i  (cost=0.00..695.00 rows=40000 width=17) (actual time=0.004..2.475 rows=40000 loops=1)
+               Buffers: shared hit=295
+         ->  Hash  (cost=519.00..519.00 rows=177 width=8) (actual time=1.322..1.323 rows=154 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 15kB
+               Buffers: shared hit=169
+               ->  Seq Scan on orders o  (cost=0.00..519.00 rows=177 width=8) (actual time=0.004..1.303 rows=154 loops=1)
+                     Filter: ((ordered_at >= '2025-02-15 00:00:00+00'::timestamp with time zone) AND (ordered_at < '2025-02-16 00:00:00+00'::timestamp with time zone) AND (status = 'paid'::text))
+                     Rows Removed by Filter: 19846
+                     Buffers: shared hit=169
+ Planning:
+   Buffers: shared hit=36
+ Planning Time: 0.166 ms
+ Execution Time: 6.760 ms
+(18 rows)
+
+P3 JSONB: товары ограниченной серии
+                                               QUERY PLAN                                               
+--------------------------------------------------------------------------------------------------------
+ Seq Scan on products  (cost=0.00..1570.00 rows=22 width=27) (actual time=0.457..5.933 rows=30 loops=1)
+   Filter: (attributes @> '{"edition": "limited"}'::jsonb)
+   Rows Removed by Filter: 29970
+   Buffers: shared hit=1195
+ Planning Time: 0.043 ms
+ Execution Time: 5.943 ms
+(6 rows)
+
+SET
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+=== Планы после индексов ===
+P1 Выборка по категории и цене
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on products  (cost=4.48..59.70 rows=15 width=32) (actual time=0.057..0.073 rows=15 loops=1)
+   Recheck Cond: ((category_id = 4) AND (price >= '500'::numeric) AND (price <= '520'::numeric))
+   Heap Blocks: exact=15
+   Buffers: shared hit=15 read=2
+   ->  Bitmap Index Scan on ix_products_category_price  (cost=0.00..4.47 rows=15 width=0) (actual time=0.050..0.050 rows=15 loops=1)
+         Index Cond: ((category_id = 4) AND (price >= '500'::numeric) AND (price <= '520'::numeric))
+         Buffers: shared read=2
+ Planning:
+   Buffers: shared hit=30 read=1
+ Planning Time: 0.237 ms
+ Execution Time: 0.085 ms
+(11 rows)
+
+P2 Выручка за один день
+                                                                                                QUERY PLAN                                                                                                
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=990.04..990.05 rows=1 width=32) (actual time=5.789..5.791 rows=1 loops=1)
+   Buffers: shared hit=449 read=3
+   ->  Hash Join  (cost=187.36..987.38 rows=354 width=9) (actual time=0.260..5.716 rows=308 loops=1)
+         Hash Cond: (i.order_id = o.order_id)
+         Buffers: shared hit=449 read=3
+         ->  Seq Scan on order_items i  (cost=0.00..695.00 rows=40000 width=17) (actual time=0.004..2.586 rows=40000 loops=1)
+               Buffers: shared hit=295
+         ->  Hash  (cost=185.15..185.15 rows=177 width=8) (actual time=0.249..0.249 rows=154 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 15kB
+               Buffers: shared hit=154 read=3
+               ->  Bitmap Heap Scan on orders o  (cost=6.10..185.15 rows=177 width=8) (actual time=0.069..0.188 rows=154 loops=1)
+                     Recheck Cond: ((ordered_at >= '2025-02-15 00:00:00+00'::timestamp with time zone) AND (ordered_at < '2025-02-16 00:00:00+00'::timestamp with time zone) AND (status = 'paid'::text))
+                     Heap Blocks: exact=154
+                     Buffers: shared hit=154 read=3
+                     ->  Bitmap Index Scan on ix_orders_paid_ordered_at  (cost=0.00..6.06 rows=177 width=0) (actual time=0.054..0.054 rows=154 loops=1)
+                           Index Cond: ((ordered_at >= '2025-02-15 00:00:00+00'::timestamp with time zone) AND (ordered_at < '2025-02-16 00:00:00+00'::timestamp with time zone))
+                           Buffers: shared read=3
+ Planning:
+   Buffers: shared hit=38 read=1
+ Planning Time: 0.260 ms
+ Execution Time: 5.815 ms
+(21 rows)
+
+P3 JSONB: товары ограниченной серии
+                                                           QUERY PLAN                                                            
+---------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on products  (cost=8.65..87.97 rows=22 width=27) (actual time=0.036..0.073 rows=30 loops=1)
+   Recheck Cond: (attributes @> '{"edition": "limited"}'::jsonb)
+   Heap Blocks: exact=30
+   Buffers: shared hit=33
+   ->  Bitmap Index Scan on ix_products_attributes  (cost=0.00..8.64 rows=22 width=0) (actual time=0.029..0.029 rows=30 loops=1)
+         Index Cond: (attributes @> '{"edition": "limited"}'::jsonb)
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=7
+ Planning Time: 0.090 ms
+ Execution Time: 0.085 ms
+(11 rows)
+
+Q6.3 Цена индексов: 5 повторов вставки одного набора из 30000 строк
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE TABLE
+DO
+ with_indexes | repeats | median_ms 
+--------------+---------+-----------
+ f            |       5 |    12.915
+ t            |       5 |    75.014
+(2 rows)
+
+DROP TABLE
