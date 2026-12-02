@@ -1,3 +1,5 @@
+![MARKETPLACE DATABASE](docs/hero.svg)
+
 # Marketplace Database
 
 Seven PostgreSQL laboratory assignments based on a marketplace database domain.
